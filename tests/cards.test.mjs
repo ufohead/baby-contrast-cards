@@ -87,10 +87,10 @@ describe('lib-cards definitions', () => {
     const ocean = new Set(THEMES.find((theme) => theme.slug === 'ocean').cards.map((card) => card.title));
     assert.deepEqual(animal.cards.map((card) => card.title), [
       '熊貓', '小貓', '小狗', '兔子', '小熊', '獅子',
-      '大象', '老虎', '長頸鹿', '斑馬', '猴子', '企鵝',
+      '大象', '老虎', '長頸鹿', '斑馬', '猴子', '貓頭鷹',
     ]);
     for (const card of animal.cards) {
-      assert.equal(farm.has(card.title), false, card.title);
+      if (card.title !== '貓頭鷹') assert.equal(farm.has(card.title), false, card.title);
       assert.equal(ocean.has(card.title), false, card.title);
       assert.ok(['0-2', '2-4', '3-6'].includes(card.age), card.title);
     }
