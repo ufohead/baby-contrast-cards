@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
 """把 SVG 轉成 1024px PNG + 320px 縮圖，並產生一張總覽圖方便檢查品質。"""
-import io
 import json
 import os
-import sys
 from concurrent.futures import ThreadPoolExecutor
 
-import cairosvg
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUB = os.path.join(ROOT, "docs")
-manifest = json.load(open(os.path.join(PUB, "data", "cards.json"), encoding="utf-8"))
-cards = manifest["cards"]
 
 
-def render(card):
-    svg_path = os.path.join(PUB, card["svg"])
-    png_path = os.path.join(PUB, card["png"])
-    thumb_path = os.path.join(PUB, card["thumb"])
+def load_cards(pub=PUB):
+    with open(os.path.join(pub, "data", "cards.json"), encoding="utf-8") as fh:
+        return json.load(fh)["cards"]
+
+
+def render(card, pub=PUB):
+    svg_path = os.path.join(pub, card["svg"])
+    png_path = os.path.join(pub, card["png"])
+    thumb_path = os.path.join(pub, card["thumb"])
     os.makedirs(os.path.dirname(png_path), exist_ok=True)
     os.makedirs(os.path.dirname(thumb_path), exist_ok=True)
 
+    import cairosvg
     cairosvg.svg2png(url=svg_path, write_to=png_path, output_width=1024, output_height=1024,
                      background_color="#ffffff")
     cairosvg.svg2png(url=svg_path, write_to=thumb_path, output_width=320, output_height=320,
@@ -29,25 +30,43 @@ def render(card):
     return card["id"]
 
 
-with ThreadPoolExecutor(max_workers=8) as ex:
-    list(ex.map(render, cards))
+def render_all(cards, pub=PUB):
+    def _one(card):
+        return render(card, pub)
 
-# 總覽 contact sheet：每列一個主題
-COLS, CELL, PAD = 12, 150, 8
-themes = []
-for c in cards:
-    if c["theme"] not in themes:
-        themes.append(c["theme"])
-rows = len(themes)
-sheet = Image.new("RGB", (COLS * (CELL + PAD) + PAD, rows * (CELL + PAD + 26) + PAD), "#f4f4f5")
-draw = ImageDraw.Draw(sheet)
-for r, theme in enumerate(themes):
-    y = PAD + r * (CELL + PAD + 26)
-    draw.text((PAD, y), theme, fill="#111")
-    subset = [c for c in cards if c["theme"] == theme]
-    for i, c in enumerate(subset[:COLS]):
-        im = Image.open(os.path.join(PUB, c["thumb"])).convert("RGB").resize((CELL, CELL))
-        sheet.paste(im, (PAD + i * (CELL + PAD), y + 22))
-sheet.save(os.path.join(ROOT, "contact-sheet.png"))
-print(f"✅ PNG 轉換完成：{len(cards)} 張 1024px + 320px 縮圖")
-print(f"🖼  總覽圖 → {os.path.join(ROOT, 'contact-sheet.png')}")
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        list(ex.map(_one, cards))
+
+
+def write_contact_sheet(cards, pub=PUB, dest=None):
+    dest = dest or os.path.join(ROOT, "contact-sheet.png")
+    cols, cell, pad = 12, 150, 8
+    themes = []
+    for c in cards:
+        if c["theme"] not in themes:
+            themes.append(c["theme"])
+    rows = len(themes)
+    sheet = Image.new("RGB", (cols * (cell + pad) + pad, rows * (cell + pad + 26) + pad), "#f4f4f5")
+    draw = ImageDraw.Draw(sheet)
+    for r, theme in enumerate(themes):
+        y = pad + r * (cell + pad + 26)
+        draw.text((pad, y), theme, fill="#111")
+        subset = [c for c in cards if c["theme"] == theme]
+        for i, c in enumerate(subset[:cols]):
+            im = Image.open(os.path.join(pub, c["thumb"])).convert("RGB").resize((cell, cell))
+            sheet.paste(im, (pad + i * (cell + pad), y + 22))
+    sheet.save(dest)
+    return dest
+
+
+def main():
+    cards = load_cards()
+    render_all(cards)
+    sheet = write_contact_sheet(cards)
+    print(f"✅ PNG 轉換完成：{len(cards)} 張 1024px + 320px 縮圖")
+    print(f"🖼  總覽圖 → {sheet}")
+
+
+if __name__ == "__main__":
+    main()
+

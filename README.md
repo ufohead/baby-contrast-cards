@@ -34,7 +34,7 @@
 baby-contrast-cards/
 ├── docs/                ← 網站根目錄（GitHub Pages 來源：main 分支 /docs）
 │   ├── index.html
-│   ├── assets/{style.css, app.js}
+│   ├── assets/{style.css, app.js, card-utils.js}
 │   ├── cards/<theme>/*.svg *.png      168 張 1024px PNG + 向量原始檔
 │   ├── thumbs/<theme>/*.png           320px 網格縮圖
 │   ├── data/cards.json                卡片 metadata
@@ -45,6 +45,8 @@ baby-contrast-cards/
 │   ├── generate-cards.mjs 產生 SVG + docs/data/cards.json
 │   ├── svg-to-png.py     SVG → 1024px PNG + 320px 縮圖 + 總覽圖
 │   └── build-downloads.py 打包 ZIP 與 A4 PDF
+├── tests/               ← Node / Python / 瀏覽器煙霧測試
+├── .github/workflows/   ← push 與 PR 時自動跑測試
 ├── LICENSE
 └── README.md
 ```
@@ -59,6 +61,19 @@ python3 scripts/build-downloads.py   # 打包 ZIP + PDF
 
 依賴：`node`（僅產生階段）、`python3` + `cairosvg` + `Pillow`（轉檔與打包階段）。
 網站本身不需要任何執行環境。
+
+## 測試
+
+不需安裝前端套件。Node 使用內建測試執行器，Python 測試需要 `pytest` 與 `Pillow`。
+
+```bash
+node --test tests/*.test.mjs
+python3 -m pip install pytest pillow
+python3 -m pytest -q tests
+node tests/smoke.mjs          # 需要本機 Chrome / Chromium；沒有瀏覽器時會略過
+```
+
+測試涵蓋：繪圖工具輸出、168 張卡片定義與月齡、`cards.json` 與 SVG/PNG/縮圖/下載檔一致性、篩選與搜尋、瀏覽器端 ZIP 打包，以及頁面煙霧測試。GitHub Actions 會在 push 與 pull request 時自動執行。
 
 ## 本機預覽
 

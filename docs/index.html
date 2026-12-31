@@ -95,7 +95,7 @@
           <div class="search-wrap">
             <input id="search" type="search" placeholder="搜尋卡名，例如：熊貓、螺旋、數字" aria-label="搜尋卡片">
           </div>
-          <button class="btn btn-soft btn-sm" id="viewToggle" aria-pressed="false">🔍 放大檢視</button>
+          <button class="btn btn-soft btn-sm" id="viewToggle">🔍 放大檢視</button>
           <button class="btn btn-soft btn-sm" id="zipFiltered">📦 下載篩選結果</button>
           <button class="btn btn-soft btn-sm" id="openPrint">🖨️ 列印版面</button>
         </div>
@@ -229,7 +229,7 @@
 <!-- ================= 放大檢視 ================= -->
 <div class="modal" id="viewer" hidden>
   <div class="modal-backdrop" data-close></div>
-  <div class="modal-panel viewer-panel" role="dialog" aria-modal="true" aria-label="卡片放大檢視">
+  <div class="modal-panel viewer-panel" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
     <button class="modal-close" data-close aria-label="關閉">✕</button>
     <div class="viewer-body">
       <img id="viewerImg" alt="">
@@ -296,6 +296,6 @@
 
 <div id="printRoot" aria-hidden="true"></div>
 
-<script src="assets/app.js"></script>
+<script type="module" src="assets/app.js"></script>
 </body>
 </html>

@@ -10,15 +10,6 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUB = os.path.join(ROOT, "docs")
 DL = os.path.join(PUB, "downloads")
-os.makedirs(DL, exist_ok=True)
-
-manifest = json.load(open(os.path.join(PUB, "data", "cards.json"), encoding="utf-8"))
-cards = manifest["cards"]
-by_theme = {}
-for c in cards:
-    by_theme.setdefault(c["theme"], []).append(c)
-
-THEME_LABEL = {t["slug"]: t["label"] for t in manifest["themes"]}
 
 README = """嬰兒黑白視覺刺激卡（{label}）共 {n} 張
 ========================================
@@ -40,24 +31,29 @@ README = """嬰兒黑白視覺刺激卡（{label}）共 {n} 張
 """
 
 
-def build_theme_zip(slug, items):
-    path = os.path.join(DL, f"{slug}.zip")
-    label = THEME_LABEL.get(slug, slug)
+def load_manifest(pub=PUB):
+    with open(os.path.join(pub, "data", "cards.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def build_theme_zip(slug, items, dl=DL, pub=PUB, theme_label=None):
+    path = os.path.join(dl, f"{slug}.zip")
+    label = (theme_label or {}).get(slug, slug)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for c in items:
-            z.write(os.path.join(PUB, c["png"]), f"png/{c['id']}.png")
-            z.write(os.path.join(PUB, c["svg"]), f"svg/{c['id']}.svg")
+            z.write(os.path.join(pub, c["png"]), f"png/{c['id']}.png")
+            z.write(os.path.join(pub, c["svg"]), f"svg/{c['id']}.svg")
         z.writestr("說明.txt", README.format(label=label, n=len(items)))
     return path
 
 
-def build_all_zip(items, name, with_svg=True):
-    path = os.path.join(DL, name)
+def build_all_zip(items, name, with_svg=True, dl=DL, pub=PUB):
+    path = os.path.join(dl, name)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for c in items:
-            z.write(os.path.join(PUB, c["png"]), f"{c['theme']}/png/{c['id']}.png")
+            z.write(os.path.join(pub, c["png"]), f"{c['theme']}/png/{c['id']}.png")
             if with_svg:
-                z.write(os.path.join(PUB, c["svg"]), f"{c['theme']}/svg/{c['id']}.svg")
+                z.write(os.path.join(pub, c["svg"]), f"{c['theme']}/svg/{c['id']}.svg")
         z.writestr("說明.txt", README.format(label="全部 14 個主題", n=len(items)))
     return path
 
@@ -82,7 +78,7 @@ def dashed_rect(draw, box, dash=18, gap=12, width=2):
             pos = end + gap
 
 
-def build_pdf(items, out_path, cols=2, rows=3, paper=A4, cutlines=True, label=""):
+def build_pdf(items, out_path, cols=2, rows=3, paper=A4, cutlines=True, label="", pub=PUB):
     page_w, page_h = paper
     margin = 46
     gap = 14
@@ -99,7 +95,7 @@ def build_pdf(items, out_path, cols=2, rows=3, paper=A4, cutlines=True, label=""
             col, row = i % cols, i // cols
             x = margin + col * (cell_w + gap)
             y = margin + row * (cell_h + gap)
-            with Image.open(os.path.join(PUB, c["png"])) as im:
+            with Image.open(os.path.join(pub, c["png"])) as im:
                 im = im.convert("RGB")
                 ratio = min((cell_w - 24) / im.width, (cell_h - 24) / im.height)
                 size = (int(im.width * ratio), int(im.height * ratio))
@@ -114,20 +110,34 @@ def build_pdf(items, out_path, cols=2, rows=3, paper=A4, cutlines=True, label=""
     return out_path
 
 
-jobs = []
-with ThreadPoolExecutor(max_workers=6) as ex:
-    for slug, items in by_theme.items():
-        jobs.append(ex.submit(build_theme_zip, slug, items))
-        jobs.append(ex.submit(build_pdf, items, os.path.join(DL, f"{slug}-A4.pdf"), 2, 3, A4, True, THEME_LABEL.get(slug, slug)))
-    jobs.append(ex.submit(build_all_zip, cards, "all-png-svg.zip", True))
-    jobs.append(ex.submit(build_pdf, cards, os.path.join(DL, "all-A4.pdf"), 2, 3, A4, True, "全部主題"))
+def main():
+    os.makedirs(DL, exist_ok=True)
+    manifest = load_manifest()
+    cards = manifest["cards"]
+    by_theme = {}
+    for c in cards:
+        by_theme.setdefault(c["theme"], []).append(c)
+    theme_label = {t["slug"]: t["label"] for t in manifest["themes"]}
 
-for j in jobs:
-    j.result()
+    jobs = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for slug, items in by_theme.items():
+            jobs.append(ex.submit(build_theme_zip, slug, items, DL, PUB, theme_label))
+            jobs.append(ex.submit(build_pdf, items, os.path.join(DL, f"{slug}-A4.pdf"), 2, 3, A4, True, theme_label.get(slug, slug)))
+        jobs.append(ex.submit(build_all_zip, cards, "all-png-svg.zip", True))
+        jobs.append(ex.submit(build_pdf, cards, os.path.join(DL, "all-A4.pdf"), 2, 3, A4, True, "全部主題"))
 
-total = 0
-for f in sorted(os.listdir(DL)):
-    total += os.path.getsize(os.path.join(DL, f))
-print(f"✅ 下載包完成：{len(os.listdir(DL))} 個檔案，共 {total / 1024 / 1024:.1f} MB → docs/downloads/")
-for f in sorted(os.listdir(DL)):
-    print(f"   - {f}  ({os.path.getsize(os.path.join(DL, f)) / 1024 / 1024:.2f} MB)")
+    for j in jobs:
+        j.result()
+
+    total = 0
+    for f in sorted(os.listdir(DL)):
+        total += os.path.getsize(os.path.join(DL, f))
+    print(f"✅ 下載包完成：{len(os.listdir(DL))} 個檔案，共 {total / 1024 / 1024:.1f} MB → docs/downloads/")
+    for f in sorted(os.listdir(DL)):
+        print(f"   - {f}  ({os.path.getsize(os.path.join(DL, f)) / 1024 / 1024:.2f} MB)")
+
+
+if __name__ == "__main__":
+    main()
+
