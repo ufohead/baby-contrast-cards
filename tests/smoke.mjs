@@ -120,16 +120,17 @@ async function main() {
     '--remote-debugging-port=0',
     `--user-data-dir=${userData}`,
     'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  ], { stdio: ['ignore', 'pipe', 'pipe'] });
 
-  let stderr = '';
-  chrome.stderr.on('data', (chunk) => { stderr += chunk; });
+  let chromeLog = '';
+  chrome.stdout.on('data', (chunk) => { chromeLog += chunk; });
+  chrome.stderr.on('data', (chunk) => { chromeLog += chunk; });
 
   try {
     const debugPort = await waitFor(() => {
-      const match = stderr.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
+      const match = chromeLog.match(/DevTools listening on ws:\/\/(?:127\.0\.0\.1|localhost):(\d+)\//);
       return match ? match[1] : null;
-    });
+    }, 30000);
     const targets = await waitFor(async () => {
       const res = await fetch(`http://127.0.0.1:${debugPort}/json/list`);
       const list = await res.json();
@@ -196,3 +197,4 @@ main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
+
