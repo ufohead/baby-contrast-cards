@@ -62,10 +62,10 @@ describe('lib-cards definitions', () => {
     const count = THEMES.find((t) => t.slug === 'count');
     const expected = {
       '1 點': 1, '2 點': 2, '3 點': 3, '4 點': 4, '5 點': 5, '6 點': 6,
-      '7 點': 7, '8 點': 8, '9 點': 9, '10 點': 10, '12 點': 12,
+      '7 點': 7, '8 點': 8, '9 點': 9, '10 點': 10, '11 點': 11, '12 點': 12,
     };
+    assert.deepEqual(count.cards.map((card) => card.title), Object.keys(expected));
     for (const card of count.cards) {
-      if (!(card.title in expected)) continue;
       const body = card.draw();
       const circles = [...body.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)]
         .map((m) => ({ x: Number(m[1]), y: Number(m[2]), r: Number(m[3]) }));
@@ -90,5 +90,14 @@ describe('lib-cards definitions', () => {
     assert.equal(manifest.cards[0].id, 'geometric-01');
     assert.equal(manifest.cards.at(-1).id, 'body-12');
     assert.equal(manifest.cards[0].title, '大圓點卡');
+    const countCards = manifest.cards.filter((card) => card.theme === 'count');
+    assert.deepEqual(countCards.map((card) => card.id), [
+      'count-01', 'count-02', 'count-03', 'count-04', 'count-05', 'count-06',
+      'count-07', 'count-08', 'count-09', 'count-10', 'count-11', 'count-12',
+    ]);
+    assert.deepEqual(countCards.map((card) => card.motif), [
+      '1 點', '2 點', '3 點', '4 點', '5 點', '6 點',
+      '7 點', '8 點', '9 點', '10 點', '11 點', '12 點',
+    ]);
   });
 });
