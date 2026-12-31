@@ -13,7 +13,7 @@ This check runs the real `filterCards` function. It does not model the function 
 
 - `docs/assets/card-utils.js`: `cardMatches`, `filterCards`
 - `docs/data/cards.json`: the catalog those functions filter
-- Last confirmed commit: `bc0acd06d129cbfa5ec1f83a43ab651200de4fbc`
+- Last confirmed commit: `e67700d1371a0ad05ead82b05776904a90a2d7ee`
 
 If either covered file changed after that commit, rerun the check and move the commit forward only after the check still describes the code.
 
