@@ -27,7 +27,13 @@ export const poly = (pts, o = {}) =>
   `<polygon ${attrs({ points: pts.map((p) => p.join(',')).join(' '), fill: o.fill ?? 'none', stroke: o.stroke ?? K, 'stroke-width': o.sw ?? 30, 'stroke-linejoin': 'round' })}/>`;
 
 export const g = (body, o = {}) =>
-  `<g ${attrs({ transform: o.transform, fill: o.fill, stroke: o.stroke, 'stroke-width': o.sw })}>${body}</g>`;
+  `<g ${attrs({ transform: o.transform, fill: o.fill, stroke: o.stroke, 'stroke-width': o.sw, 'clip-path': o.clip })}>${body}</g>`;
+
+/** 定義裁切區，讓花紋只出現在身體輪廓內 */
+export const clipDef = (id, inner) => `<clipPath id="${id}">${inner}</clipPath>`;
+
+/** 把內容限制在先前定義的裁切區內 */
+export const clipped = (id, body) => g(body, { clip: `url(#${id})` });
 
 export const dot = (cx, cy, r = 26, fill = K) => circle(cx, cy, r, { fill, sw: 0, stroke: 'none' });
 

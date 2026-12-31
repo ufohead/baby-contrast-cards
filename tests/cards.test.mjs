@@ -81,6 +81,24 @@ describe('lib-cards definitions', () => {
     }
   });
 
+  it('redraws the animal theme as common animals without farm or ocean duplicates', () => {
+    const animal = THEMES.find((theme) => theme.slug === 'animal');
+    const farm = new Set(THEMES.find((theme) => theme.slug === 'farm').cards.map((card) => card.title));
+    const ocean = new Set(THEMES.find((theme) => theme.slug === 'ocean').cards.map((card) => card.title));
+    assert.deepEqual(animal.cards.map((card) => card.title), [
+      '熊貓', '小貓', '小狗', '兔子', '小熊', '獅子',
+      '大象', '老虎', '長頸鹿', '斑馬', '猴子', '貓頭鷹',
+    ]);
+    for (const card of animal.cards) {
+      if (card.title !== '貓頭鷹') assert.equal(farm.has(card.title), false, card.title);
+      assert.equal(ocean.has(card.title), false, card.title);
+      assert.ok(['0-2', '2-4', '3-6'].includes(card.age), card.title);
+    }
+    const ages = { '0-2': 0, '2-4': 0, '3-6': 0 };
+    for (const card of animal.cards) ages[card.age]++;
+    assert.deepEqual(ages, { '0-2': 4, '2-4': 4, '3-6': 4 });
+  });
+
   it('builds a manifest whose card records match the definitions', () => {
     const cards = buildCards();
     const manifest = buildManifest(cards, '2026-01-01T00:00:00.000Z');

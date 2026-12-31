@@ -27,7 +27,7 @@ export function buildCards() {
   for (const theme of THEMES) {
     theme.cards.forEach((card, i) => {
       const id = `${theme.slug}-${String(i + 1).padStart(2, '0')}`;
-      const age = ageOf(i);
+      const age = AGE_LABEL[card.age] ? card.age : ageOf(i);
       n++;
       cards.push({
         id,

@@ -2,6 +2,7 @@
 import {
   K, circle, ellipse, rect, line, path, poly, g, dot,
   starPoints, toPath, sinePath, spiralPath, arcPath, ring, ngon, blobPath, smile, eye, eyeOpen, eyeClosed,
+  clipDef, clipped,
 } from './lib-draw.mjs';
 
 const C = 512; // 畫布中心
@@ -67,118 +68,167 @@ const tracking = [
 ];
 
 /* ------------------------------------------------------------------ 動物輪廓 */
+const W = { fill: '#fff' };
+const ink = { fill: K, sw: 0, stroke: 'none' };
+const clipShape = (markup) => markup.replace(/stroke="[^"]*"/g, 'stroke="none"').replace(/stroke-width="[^"]*"/g, 'stroke-width="0"');
+
 const animal = [
-  { title: '熊貓', draw: () =>
-      circle(300, 290, 110, { sw: 30 }) + circle(724, 290, 110, { sw: 30 }) +
-      circle(C, 520, 300, { fill: '#fff', sw: 32 }) +
-      ellipse(398, 470, 92, 112, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(626, 470, 92, 112, { fill: K, sw: 0, stroke: 'none' }) +
-      circle(398, 470, 40, { fill: '#fff', sw: 22 }) + dot(398, 470, 18) +
-      circle(626, 470, 40, { fill: '#fff', sw: 22 }) + dot(626, 470, 18) +
-      ellipse(C, 596, 58, 42, { fill: K, sw: 0, stroke: 'none' }) +
-      path('M 512 638 L 512 678 M 512 678 Q 452 716 412 676 M 512 678 Q 572 716 612 676', { sw: 24 }) },
-  { title: '小貓', draw: () =>
-      poly([[288, 350], [318, 150], [462, 268]], { sw: 30 }) +
-      poly([[736, 350], [706, 150], [562, 268]], { sw: 30 }) +
-      circle(C, 560, 280, { fill: '#fff', sw: 32 }) +
-      poly([[320, 320], [336, 214], [412, 288]], { fill: '#fff', sw: 16 }) +
-      poly([[704, 320], [688, 214], [612, 288]], { fill: '#fff', sw: 16 }) +
-      ellipse(404, 536, 50, 66, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(620, 536, 50, 66, { fill: K, sw: 0, stroke: 'none' }) +
-      poly([[512, 620], [556, 654], [468, 654]], { fill: K, sw: 0, stroke: 'none' }) +
-      path('M 512 654 L 512 686 M 512 686 Q 466 720 432 686 M 512 686 Q 558 720 592 686', { sw: 22 }) +
-      line(300, 640, 176, 610, { sw: 20 }) + line(300, 686, 184, 700, { sw: 20 }) +
-      line(724, 640, 848, 610, { sw: 20 }) + line(724, 686, 840, 700, { sw: 20 }) },
-  { title: '小狗', draw: () =>
-      g(ellipse(276, 520, 96, 200, { sw: 30 }), { transform: 'rotate(-14 276 520)' }) +
-      g(ellipse(748, 520, 96, 200, { sw: 30 }), { transform: 'rotate(14 748 520)' }) +
-      circle(C, 520, 280, { fill: '#fff', sw: 32 }) +
-      ellipse(410, 470, 42, 50, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(614, 470, 42, 50, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(C, 650, 150, 108, { fill: '#fff', sw: 30 }) +
-      ellipse(C, 608, 58, 44, { fill: K, sw: 0, stroke: 'none' }) +
-      path('M 512 660 L 512 700 M 512 700 Q 464 736 428 700 M 512 700 Q 560 736 596 700', { sw: 22 }) },
-  { title: '小熊', draw: () =>
-      circle(300, 300, 96, { sw: 30 }) + circle(724, 300, 96, { sw: 30 }) +
-      circle(C, 540, 290, { fill: '#fff', sw: 32 }) +
-      ellipse(C, 632, 130, 100, { fill: '#fff', sw: 28 }) +
-      ellipse(C, 590, 52, 38, { fill: K, sw: 0, stroke: 'none' }) +
-      path('M 512 628 L 512 668 M 512 668 Q 466 702 430 668 M 512 668 Q 558 702 594 668', { sw: 22 }) +
-      eye(410, 500, 34) + eye(614, 500, 34) },
-  { title: '企鵝', draw: () =>
-      g(ellipse(258, 640, 62, 160, { sw: 24 }), { transform: 'rotate(14 258 640)' }) +
-      g(ellipse(766, 640, 62, 160, { sw: 24 }), { transform: 'rotate(-14 766 640)' }) +
-      poly([[404, 880], [500, 880], [452, 946]], { fill: K, sw: 0, stroke: 'none' }) +
-      poly([[524, 880], [620, 880], [572, 946]], { fill: K, sw: 0, stroke: 'none' }) +
-      circle(C, 330, 155, { fill: '#fff', sw: 32 }) +
-      ellipse(C, 650, 235, 250, { fill: '#fff', sw: 32 }) +
-      ellipse(C, 690, 150, 190, { fill: '#fff', sw: 26 }) +
-      ellipse(466, 300, 34, 40, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(558, 300, 34, 40, { fill: K, sw: 0, stroke: 'none' }) +
-      poly([[512, 380], [572, 424], [512, 468], [452, 424]], { fill: K, sw: 0, stroke: 'none' }) },
-  { title: '小魚', draw: () =>
-      poly([[700, C], [880, 400], [880, 624]], { sw: 30 }) +
-      poly([[440, 366], [500, 250], [580, 380]], { sw: 26 }) +
-      poly([[420, 660], [500, 760], [566, 646]], { sw: 26 }) +
-      ellipse(460, C, 260, 170, { fill: '#fff', sw: 32 }) +
-      circle(320, 470, 42, { fill: K, sw: 0, stroke: 'none' }) +
-      path('M 250 560 Q 340 620 430 590', { sw: 22 }) },
-  { title: '小鳥', draw: () =>
-      ellipse(470, 590, 120, 80, { sw: 26 }) +
-      line(500, 770, 500, 870, { sw: 24 }) + line(560, 770, 560, 870, { sw: 24 }) +
-      line(480, 870, 520, 870, { sw: 22 }) + line(540, 870, 580, 870, { sw: 22 }) +
-      circle(500, 360, 150, { fill: '#fff', sw: 32 }) +
-      ellipse(520, 590, 220, 190, { fill: '#fff', sw: 32 }) +
-      poly([[640, 360], [790, 400], [640, 440]], { sw: 26 }) +
-      circle(548, 330, 38, { fill: K, sw: 0, stroke: 'none' }) },
-  { title: '兔子', draw: () =>
-      g(ellipse(430, 250, 78, 190, { sw: 30 }), { transform: 'rotate(-10 430 250)' }) +
-      g(ellipse(594, 250, 78, 190, { sw: 30 }), { transform: 'rotate(10 594 250)' }) +
-      circle(C, 610, 250, { fill: '#fff', sw: 32 }) +
-      ellipse(410, 570, 46, 58, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(614, 570, 46, 58, { fill: K, sw: 0, stroke: 'none' }) +
-      poly([[512, 660], [548, 690], [476, 690]], { fill: K, sw: 0, stroke: 'none' }) +
-      path('M 512 690 L 512 716 M 512 716 Q 474 746 444 716 M 512 716 Q 550 746 580 716', { sw: 20 }) +
-      line(320, 690, 220, 668, { sw: 18 }) + line(320, 726, 226, 734, { sw: 18 }) +
-      line(704, 690, 804, 668, { sw: 18 }) + line(704, 726, 798, 734, { sw: 18 }) },
-  { title: '烏龜', draw: () =>
-      rect(300, 700, 120, 80, { rx: 34, sw: 26 }) + rect(620, 700, 120, 80, { rx: 34, sw: 26 }) +
-      circle(790, 540, 96, { fill: '#fff', sw: 30 }) +
-      ellipse(C, 540, 280, 210, { fill: '#fff', sw: 32 }) +
-      poly([[512, 360], [660, 540], [512, 720], [364, 540]], { sw: 24 }) +
-      ellipse(816, 528, 22, 26, { fill: K, sw: 0, stroke: 'none' }) },
-  { title: '長頸鹿', draw: () =>
-      rect(456, 300, 112, 470, { sw: 26 }) +
-      circle(496, 430, 28, { fill: K, sw: 0, stroke: 'none' }) +
-      circle(534, 540, 24, { fill: K, sw: 0, stroke: 'none' }) +
-      circle(494, 660, 24, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(348, 262, 58, 32, { sw: 22 }) + ellipse(676, 262, 58, 32, { sw: 22 }) +
-      line(472, 156, 472, 76, { sw: 20 }) + circle(472, 60, 20, { fill: K, sw: 0, stroke: 'none' }) +
-      line(552, 156, 552, 76, { sw: 20 }) + circle(552, 60, 20, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(C, 250, 172, 108, { fill: '#fff', sw: 28 }) +
-      eye(458, 238, 24) + eye(566, 238, 24) +
-      ellipse(C, 306, 62, 40, { fill: '#fff', sw: 22 }) +
-      circle(490, 300, 11, { fill: K, sw: 0, stroke: 'none' }) + circle(534, 300, 11, { fill: K, sw: 0, stroke: 'none' }) },  { title: '猴子', draw: () =>
-      circle(258, 520, 96, { sw: 30 }) + circle(766, 520, 96, { sw: 30 }) +
-      circle(C, 500, 270, { fill: '#fff', sw: 32 }) +
-      ellipse(C, 560, 190, 180, { fill: '#fff', sw: 28 }) +
-      ellipse(430, 500, 42, 52, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(594, 500, 42, 52, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(C, 648, 118, 88, { fill: '#fff', sw: 26 }) +
-      ellipse(478, 640, 20, 26, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(546, 640, 20, 26, { fill: K, sw: 0, stroke: 'none' }) +
-      path('M 470 700 Q 512 736 554 700', { sw: 22 }) },
-  { title: '老虎', draw: () =>
-      circle(296, 300, 92, { sw: 30 }) + circle(728, 300, 92, { sw: 30 }) +
-      circle(C, 540, 290, { fill: '#fff', sw: 32 }) +
-      line(430, 300, 452, 380, { sw: 24 }) + line(512, 286, 512, 372, { sw: 24 }) + line(594, 300, 572, 380, { sw: 24 }) +
-      line(300, 460, 350, 500, { sw: 22 }) + line(250, 560, 320, 572, { sw: 22 }) +
-      line(724, 460, 674, 500, { sw: 22 }) + line(774, 560, 704, 572, { sw: 22 }) +
-      ellipse(410, 500, 46, 54, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(614, 500, 46, 54, { fill: K, sw: 0, stroke: 'none' }) +
-      ellipse(C, 630, 120, 82, { fill: '#fff', sw: 26 }) +
-      poly([[512, 604], [552, 634], [472, 634]], { fill: K, sw: 0, stroke: 'none' }) +
-      path('M 512 634 L 512 664 M 512 664 Q 470 696 436 664 M 512 664 Q 554 696 588 664', { sw: 22 }) },
+  { title: '熊貓', age: '0-2', draw: () =>
+      circle(248, 228, 128, { ...ink }) +
+      circle(776, 228, 128, { ...ink }) +
+      circle(C, 548, 368, { ...W, sw: 48 }) +
+      ellipse(368, 500, 108, 132, { ...ink }) +
+      ellipse(656, 500, 108, 132, { ...ink }) +
+      circle(368, 508, 38, { fill: '#fff', sw: 0, stroke: 'none' }) +
+      circle(656, 508, 38, { fill: '#fff', sw: 0, stroke: 'none' }) +
+      ellipse(C, 648, 62, 46, { ...ink }) +
+      path('M 512 694 L 512 734 M 512 734 Q 456 778 412 734 M 512 734 Q 568 778 612 734', { sw: 28 }) },
+  { title: '小貓', age: '0-2', draw: () =>
+      poly([[250, 340], [300, 78], [470, 250]], { ...W, sw: 44 }) +
+      poly([[774, 340], [724, 78], [554, 250]], { ...W, sw: 44 }) +
+      circle(C, 560, 340, { ...W, sw: 48 }) +
+      ellipse(400, 500, 42, 58, { ...ink }) +
+      ellipse(624, 500, 42, 58, { ...ink }) +
+      poly([[512, 590], [562, 628], [462, 628]], { ...ink }) +
+      path('M 512 628 L 512 662 M 512 662 Q 470 700 432 662 M 512 662 Q 554 700 592 662', { sw: 26 }) +
+      line(168, 620, 70, 590, { sw: 22 }) + line(168, 668, 68, 700, { sw: 22 }) +
+      line(856, 620, 954, 590, { sw: 22 }) + line(856, 668, 956, 700, { sw: 22 }) },
+  { title: '小狗', age: '0-2', draw: () =>
+      ellipse(196, 560, 92, 210, { ...ink }) +
+      ellipse(828, 560, 92, 210, { ...ink }) +
+      circle(C, 500, 330, { ...W, sw: 48 }) +
+      ellipse(400, 450, 40, 52, { ...ink }) +
+      ellipse(624, 450, 40, 52, { ...ink }) +
+      ellipse(C, 640, 150, 118, { ...W, sw: 36 }) +
+      ellipse(C, 590, 58, 42, { ...ink }) +
+      path('M 512 632 L 512 668 M 512 668 Q 468 706 430 668 M 512 668 Q 556 706 594 668', { sw: 26 }) },
+  { title: '兔子', age: '0-2', draw: () =>
+      ellipse(390, 230, 78, 200, { ...W, sw: 44 }) +
+      ellipse(634, 230, 78, 200, { ...W, sw: 44 }) +
+      ellipse(390, 250, 34, 130, { ...ink }) +
+      ellipse(634, 250, 34, 130, { ...ink }) +
+      circle(C, 620, 310, { ...W, sw: 48 }) +
+      ellipse(410, 560, 40, 54, { ...ink }) +
+      ellipse(614, 560, 40, 54, { ...ink }) +
+      poly([[512, 640], [556, 676], [468, 676]], { ...ink }) +
+      path('M 512 676 L 512 708 M 512 708 Q 474 742 440 708 M 512 708 Q 550 742 584 708', { sw: 24 }) },
+  { title: '小熊', age: '2-4', draw: () =>
+      circle(268, 250, 118, { ...W, sw: 44 }) +
+      circle(756, 250, 118, { ...W, sw: 44 }) +
+      circle(268, 250, 58, { ...ink }) +
+      circle(756, 250, 58, { ...ink }) +
+      circle(C, 560, 350, { ...W, sw: 48 }) +
+      ellipse(400, 490, 40, 52, { ...ink }) +
+      ellipse(624, 490, 40, 52, { ...ink }) +
+      ellipse(C, 680, 150, 112, { ...W, sw: 36 }) +
+      ellipse(C, 640, 62, 44, { ...ink }) +
+      path('M 512 684 L 512 720 M 512 720 Q 470 756 434 720 M 512 720 Q 554 756 590 720', { sw: 26 }) },
+  { title: '獅子', age: '2-4', draw: () => {
+      const mane = blobPath([
+        [512, 150, 118], [700, 210, 112], [820, 360, 112], [820, 560, 112],
+        [700, 720, 112], [512, 790, 118], [324, 720, 112], [204, 560, 112],
+        [204, 360, 112], [324, 210, 112], [512, 470, 160],
+      ], { samples: 120 });
+      return path(mane, { fill: K, sw: 0, stroke: 'none' }) +
+        circle(C, 500, 250, { ...W, sw: 40 }) +
+        ellipse(430, 460, 36, 48, { ...ink }) +
+        ellipse(594, 460, 36, 48, { ...ink }) +
+        ellipse(C, 560, 52, 38, { ...ink }) +
+        path('M 512 598 L 512 630 M 512 630 Q 474 664 440 630 M 512 630 Q 550 664 584 630', { sw: 24 });
+    } },
+  { title: '大象', age: '2-4', draw: () =>
+      ellipse(168, 500, 130, 210, { ...W, sw: 44 }) +
+      ellipse(856, 500, 130, 210, { ...W, sw: 44 }) +
+      ellipse(168, 510, 62, 120, { fill: '#fff', sw: 28 }) +
+      ellipse(856, 510, 62, 120, { fill: '#fff', sw: 28 }) +
+      circle(C, 430, 280, { ...W, sw: 48 }) +
+      ellipse(400, 390, 36, 48, { ...ink }) +
+      ellipse(624, 390, 36, 48, { ...ink }) +
+      path('M 430 560 Q 400 700 430 820 Q 460 910 512 900 Q 564 910 594 820 Q 624 700 594 560 Z', { ...W, sw: 40 }) +
+      path('M 470 680 Q 512 700 554 680', { sw: 22 }) +
+      path('M 462 770 Q 512 792 562 770', { sw: 22 }) },
+  { title: '老虎', age: '2-4', draw: () => {
+      const head = circle(C, 540, 350, { fill: '#fff', sw: 0, stroke: 'none' });
+      return clipDef('tiger-face', clipShape(head)) +
+        circle(300, 230, 100, { ...W, sw: 44 }) +
+        circle(724, 230, 100, { ...W, sw: 44 }) +
+        circle(C, 540, 350, { ...W, sw: 48 }) +
+        clipped('tiger-face',
+          poly([[470, 200], [500, 200], [512, 360], [455, 350]], { ...ink }) +
+          poly([[524, 200], [554, 200], [569, 350], [512, 360]], { ...ink }) +
+          poly([[400, 230], [430, 220], [455, 350], [410, 340]], { ...ink }) +
+          poly([[594, 220], [624, 230], [614, 340], [569, 350]], { ...ink }) +
+          poly([[175, 430], [300, 455], [300, 490], [175, 470]], { ...ink }) +
+          poly([[175, 530], [300, 520], [300, 555], [175, 575]], { ...ink }) +
+          poly([[849, 430], [724, 455], [724, 490], [849, 470]], { ...ink }) +
+          poly([[849, 530], [724, 520], [724, 555], [849, 575]], { ...ink })) +
+        ellipse(400, 490, 40, 52, { ...ink }) +
+        ellipse(624, 490, 40, 52, { ...ink }) +
+        ellipse(C, 640, 120, 88, { ...W, sw: 32 }) +
+        poly([[512, 600], [556, 636], [468, 636]], { ...ink }) +
+        path('M 512 636 L 512 668 M 512 668 Q 474 704 440 668 M 512 668 Q 550 704 584 668', { sw: 24 });
+    } },
+  { title: '長頸鹿', age: '3-6', draw: () => {
+      // 細長頭，底部收成寬圓吻，不收成尖下巴
+      const headD = 'M 512 176 C 708 176 778 300 766 448 C 756 580 748 690 700 770 C 656 846 590 878 512 882 C 434 878 368 846 324 770 C 276 690 268 580 258 448 C 246 300 316 176 512 176 Z';
+      return clipDef('giraffe-face', path(headD, { fill: '#fff', sw: 0, stroke: 'none' })) +
+        g(ellipse(186, 430, 100, 40, { ...W, sw: 34 }), { transform: 'rotate(-16 186 430)' }) +
+        g(ellipse(838, 430, 100, 40, { ...W, sw: 34 }), { transform: 'rotate(16 838 430)' }) +
+        line(424, 200, 400, 70, { sw: 28 }) + circle(394, 46, 36, { ...ink }) +
+        line(600, 200, 624, 70, { sw: 28 }) + circle(630, 46, 36, { ...ink }) +
+        path(headD, { ...W, sw: 46 }) +
+        clipped('giraffe-face',
+          path('M 330 250 Q 400 214 438 268 Q 404 328 338 312 Q 304 284 330 250 Z', { ...ink }) +
+          path('M 694 250 Q 624 214 586 268 Q 620 328 686 312 Q 720 284 694 250 Z', { ...ink }) +
+          path('M 318 545 Q 400 508 438 575 Q 400 650 322 628 Q 286 590 318 545 Z', { ...ink }) +
+          path('M 706 545 Q 624 508 586 575 Q 624 650 702 628 Q 738 590 706 545 Z', { ...ink }) +
+          path('M 478 242 Q 512 222 546 242 Q 532 282 512 276 Q 492 282 478 242 Z', { ...ink })) +
+        ellipse(404, 455, 34, 46, { ...ink }) +
+        ellipse(620, 455, 34, 46, { ...ink }) +
+        ellipse(C, 792, 176, 78, { ...W, sw: 32 }) +
+        ellipse(452, 798, 22, 16, { ...ink }) +
+        ellipse(572, 798, 22, 16, { ...ink });
+    } },
+  { title: '斑馬', age: '3-6', draw: () => {
+      // 額頭較寬，臉往下收到圓吻；條紋用實心帶，吻部留白
+      const headD = 'M 512 220 C 700 220 786 330 770 470 C 756 580 708 655 652 712 C 640 760 596 812 512 824 C 428 812 384 760 372 712 C 316 655 268 580 254 470 C 238 330 324 220 512 220 Z';
+      return clipDef('zebra-face', path(headD, { fill: '#fff', sw: 0, stroke: 'none' })) +
+        poly([[328, 258], [268, 52], [442, 214]], { ...W, sw: 40 }) +
+        poly([[696, 258], [756, 52], [582, 214]], { ...W, sw: 40 }) +
+        path('M 434 236 L 456 142 L 484 216 L 512 112 L 540 216 L 568 142 L 590 236 Z', { fill: K, sw: 0, stroke: 'none' }) +
+        path(headD, { ...W, sw: 46 }) +
+        clipped('zebra-face',
+          path('M 458 236 Q 438 450 462 660', { sw: 44 }) +
+          path('M 566 236 Q 586 450 562 660', { sw: 44 }) +
+          path('M 512 236 L 512 390', { sw: 36 }) +
+          path('M 330 520 Q 390 590 424 670', { sw: 40 }) +
+          path('M 694 520 Q 634 590 600 670', { sw: 40 })) +
+        ellipse(368, 450, 30, 42, { ...ink }) +
+        ellipse(656, 450, 30, 42, { ...ink }) +
+        ellipse(474, 742, 15, 20, { ...ink }) +
+        ellipse(550, 742, 15, 20, { ...ink });
+    } },
+  { title: '猴子', age: '3-6', draw: () =>
+      circle(188, 500, 110, { ...W, sw: 44 }) +
+      circle(836, 500, 110, { ...W, sw: 44 }) +
+      circle(188, 500, 52, { ...ink }) +
+      circle(836, 500, 52, { ...ink }) +
+      circle(C, 520, 330, { ...W, sw: 48 }) +
+      ellipse(C, 560, 200, 210, { ...W, sw: 32 }) +
+      ellipse(430, 470, 36, 48, { ...ink }) +
+      ellipse(594, 470, 36, 48, { ...ink }) +
+      ellipse(478, 590, 18, 24, { ...ink }) +
+      ellipse(546, 590, 18, 24, { ...ink }) +
+      path('M 450 660 Q 512 710 574 660', { sw: 26 }) },
+  { title: '貓頭鷹', age: '3-6', draw: () =>
+      poly([[250, 280], [300, 70], [430, 230]], { ...W, sw: 44 }) +
+      poly([[774, 280], [724, 70], [594, 230]], { ...W, sw: 44 }) +
+      circle(C, 540, 360, { ...W, sw: 48 }) +
+      circle(360, 470, 145, { ...W, sw: 36 }) +
+      circle(664, 470, 145, { ...W, sw: 36 }) +
+      circle(360, 470, 62, { ...ink }) +
+      circle(664, 470, 62, { ...ink }) +
+      poly([[512, 560], [575, 620], [512, 700], [449, 620]], { ...ink }) },
 ];
 
 /* ------------------------------------------------------------------ 表情臉孔 */
