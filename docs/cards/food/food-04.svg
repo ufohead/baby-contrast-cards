@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img">
   <rect width="1024" height="1024" fill="#ffffff"/>
-  <path d="M 512 250 Q 560 250 580 310 Q 660 350 680 470 Q 700 620 512 800 Q 324 620 344 470 Q 364 350 444 310 Q 464 250 512 250 Z" fill="#fff" stroke="#000" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><line x1="512" y1="250" x2="512" y2="170" stroke="#000" stroke-width="26" stroke-linecap="round"/><path d="M 520 180 Q 620 120 690 170 Q 630 230 520 180 Z" fill="#fff" stroke="#000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 512 250 C 470 250 448 310 456 360 C 390 400 330 500 340 620 C 352 760 420 850 512 860 C 604 850 672 760 684 620 C 694 500 634 400 568 360 C 576 310 554 250 512 250 Z" fill="#fff" stroke="#000" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/><line x1="512" y1="250" x2="512" y2="160" stroke="#000" stroke-width="26" stroke-linecap="round"/><path d="M 524 176 Q 640 110 710 168 Q 640 230 524 176 Z" fill="#fff" stroke="#000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
