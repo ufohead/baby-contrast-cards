@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   SIZE, circle, ellipse, rect, line, path, poly, g, dot,
   starPoints, bezier, toPath, ngon, sinePath, spiralPath, arcPath, ring,
-  smile, eye, eyeOpen, eyeClosed, blobPath, catmullRom,
+  smile, eye, eyeOpen, eyeClosed, blobPath, catmullRom, clipDef, clipped,
 } from '../scripts/lib-draw.mjs';
 
 function assertSvgFragment(markup) {
@@ -77,5 +77,13 @@ describe('lib-draw helpers', () => {
     const smooth = catmullRom([[0, 0], [10, 4], [20, 0], [30, 6]], false);
     assert.match(smooth, /^M /);
     assert.match(smooth, /C /);
+  });
+
+  it('clips patterned fills to a silhouette', () => {
+    const def = clipDef('body', circle(50, 50, 20, { fill: '#fff', sw: 0, stroke: 'none' }));
+    assert.match(def, /<clipPath id="body">/);
+    const body = clipped('body', line(10, 50, 90, 50, { sw: 8 }));
+    assert.match(body, /clip-path="url\(#body\)"/);
+    assert.match(body, /<line /);
   });
 });
