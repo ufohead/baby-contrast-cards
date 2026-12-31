@@ -4,7 +4,6 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 
-import cairosvg
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +22,7 @@ def render(card, pub=PUB):
     os.makedirs(os.path.dirname(png_path), exist_ok=True)
     os.makedirs(os.path.dirname(thumb_path), exist_ok=True)
 
+    import cairosvg
     cairosvg.svg2png(url=svg_path, write_to=png_path, output_width=1024, output_height=1024,
                      background_color="#ffffff")
     cairosvg.svg2png(url=svg_path, write_to=thumb_path, output_width=320, output_height=320,

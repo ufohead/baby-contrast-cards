@@ -37,8 +37,7 @@ def test_dashed_rect_draws_without_error():
 
 def test_build_pdf_writes_expected_pages(tmp_path):
     downloads = load_script("build-downloads.py")
-    png = load_script("svg-to-png.py")
-    cards = png.load_cards()[:7]
+    cards = downloads.load_manifest()["cards"][:7]
     out = tmp_path / "sample.pdf"
     downloads.build_pdf(cards, out, cols=2, rows=3, label="測試")
     data = out.read_bytes()
